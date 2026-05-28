@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>聊天演示 - 历史记录面板</title>
+  <style>
+    *{box-sizing:border-box}
+    :root{--teal:#0fa08f;--teal-2:#0b846f;--muted:#64748b;--panel:#ffffff;--border:#eef2f7;--danger:#ef4444}
+    body{font-family:"Microsoft YaHei",PingFang SC,Segoe UI,Roboto,Arial,sans-serif;background:#f3f6f9;color:#0f172a;margin:0}
+    header{height:64px;background:linear-gradient(90deg,var(--teal),var(--teal-2));color:#fff;display:flex;align-items:center;padding:0 14px;box-shadow:0 6px 18px rgba(2,6,23,0.08);position:sticky;top:0;z-index:1600}
+    header .logo{display:flex;align-items:center;gap:12px;font-weight:700;font-size:18px}
+    header .logo .brand-mark{width:40px;height:40px;border-radius:6px;background:rgba(255,255,255,0.06);display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+    .top-nav{display:flex;gap:10px;align-items:center;margin-left:18px}
+    .top-nav .nav-item{padding:8px 12px;border-radius:8px;color:#e6fffb;display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+    .top-nav .nav-item:hover{background:rgba(255,255,255,0.06)}
+    .top-nav .nav-item .mini{opacity:0.95}
+    .top-nav .nav-item.active{background:rgba(255,255,255,0.12);box-shadow:inset 0 -3px 0 rgba(255,255,255,0.06)}
+    header .nav-actions{margin-left:auto;display:flex;gap:12px;align-items:center}
+    .header-right .icon-btn{width:36px;height:36px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.06);cursor:pointer}
+    .header-right .user{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.04);cursor:pointer}
+    .app{display:grid;grid-template-columns:64px 220px 360px 1fr;gap:12px;max-width:1600px;margin:18px auto;padding:12px}
+    .side-icons{background:transparent;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:8px;align-items:center;height:82vh;border-right:1px solid #f1f5f9}
+    .side-icons .icon-item{width:44px;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--teal-2)}
+    .side-icons .icon-item.active{background:linear-gradient(180deg,rgba(15,160,143,0.12),rgba(11,132,111,0.06));box-shadow:inset 0 0 0 2px rgba(11,132,111,0.06);color:var(--teal)}
+    .side-icons .icon-item:hover{background:#f8fafc}
+    .panel{background:var(--panel);border-radius:8px;padding:12px;border:1px solid var(--border);height:82vh;overflow:auto}
+    .sidebar{display:flex;flex-direction:column}
+    .folders{margin-top:12px}
+    .folder{padding:10px;border-radius:8px;display:flex;align-items:center;gap:8px;color:#0f172a;cursor:pointer;font-size:14px;height:46px}
+    .folder .badge{margin-left:auto;background:#f1f5f9;color:var(--muted);padding:4px 8px;border-radius:12px;font-size:12px}
+    .folder.active{background:linear-gradient(90deg,#ecfeff,#f2fffb);border-left:4px solid var(--teal)}
+    .folder .icon{width:28px;height:28px;border-radius:6px;background:#eef9f8;display:inline-flex;align-items:center;justify-content:center;color:var(--teal);font-weight:700}
+    .center-list .item{padding:10px;border-radius:8px;border:1px solid #f1f5f9;margin-bottom:10px;background:#fbfdff;display:flex;gap:10px;align-items:flex-start;height:64px}
+    .center-list .item.active{background:linear-gradient(90deg,#f0fcfb,#fbfdff);border-left:3px solid #06b6d4}
+    .center-list .avatar{width:44px;height:44px;border-radius:6px;background:#e6f7f6;display:flex;align-items:center;justify-content:center;color:#065f57;font-weight:700;font-size:14px}
+    .center-list .meta-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:12px;color:var(--muted)}
+    .center-list .unread{background:#ef4444;color:#fff;padding:4px 6px;border-radius:12px;font-size:12px;margin-left:auto}
+    .center-sender{font-weight:600}
+    .center-excerpt{color:var(--muted);font-size:13px}
+    .chat-pane{display:flex;flex-direction:column;height:80vh}
+    .chat-header{display:flex;align-items:center;justify-content:space-between;padding:12px 10px 12px 18px;border-bottom:1px solid var(--border);position:relative}
+    .chat-tools{display:flex;gap:8px;align-items:center}
+    .tool-btn{background:#f8fafc;border:1px solid #e6eef8;padding:8px 10px;border-radius:8px;color:#0f172a;cursor:pointer;font-size:13px}
+    .msg-list{flex:1;overflow:auto;padding:18px;background:linear-gradient(180deg,#fbfdff,#f8fafc)}
+    .msg{padding:12px 14px;border-radius:10px;margin-bottom:12px;max-width:74%;position:relative;font-size:14px;line-height:1.45}
+    .msg .attachment{display:inline-block;margin-top:8px;padding:6px 8px;border-radius:8px;background:#fbfdff;border:1px dashed #e6eef8;color:var(--muted);font-size:13px}
+    .msg .actions{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+    .msg .actions button{background:transparent;border:none;color:var(--muted);cursor:pointer}
+    .msg.me{background:linear-gradient(180deg,#dcfce7,#bff3d3);margin-left:auto;box-shadow:0 10px 30px rgba(16,185,129,0.06)}
+    .msg.other{background:#fff;border:1px solid #f1f5f9}
+    .msg-meta{font-size:12px;color:var(--muted);margin-bottom:8px}
+    .composer{border-top:1px solid var(--border);padding:12px;display:flex;flex-direction:column;gap:8px}
+    .composer .tools{display:flex;gap:8px;align-items:center}
+    .toolbar-sim{display:flex;gap:6px;align-items:center;background:#fff;padding:8px;border-radius:8px;border:1px solid #f1f5f9}
+    .toolbar-sim button{background:transparent;border:none;cursor:pointer;color:var(--muted);font-size:14px}
+    /* rich editor */
+    .editor-toolbar{display:flex;gap:6px;align-items:center;background:#fff;padding:8px;border-radius:8px;border:1px solid #f1f5f9}
+    .editor-toolbar .editor-group{display:flex;gap:6px;align-items:center}
+    .editor-toolbar button{background:transparent;border:none;cursor:pointer;padding:6px;border-radius:6px}
+    .editor-toolbar select{padding:6px;border-radius:6px;border:1px solid var(--border);background:#fff}
+    .editor-content{width:100%;min-height:120px;padding:12px;border:1px solid var(--border);border-radius:10px;background:#fff;outline:none}
+    .btn{background:var(--teal);color:#fff;border:none;padding:8px 14px;border-radius:10px;cursor:pointer}
+    .btn.secondary{background:#f1f5f9;color:#0f172a}
+    /* history */
+    .chat-pane{display:flex;flex-direction:column;height:80vh;position:relative}
+    /* compact header history button */
+    .history-btn.header{background:var(--teal);color:#fff;border:none;padding:6px 12px;border-radius:8px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(2,6,23,0.08);font-size:13px;position:absolute;right:220px;top:12px}
+    .history-btn.header:active{transform:translateY(1px)}
+    /* if compose panel opens, slightly shift header history button left so it doesn't overlap */
+    body.compose-open .history-btn.header{transform:translateX(-8px);opacity:.95}
+    .history-panel{position:fixed;right:0;top:72px;width:360px;height:calc(100% - 120px);background:var(--panel);box-shadow:-16px 0 60px rgba(2,6,23,0.14);border-left:1px solid var(--border);transform:translateX(110%);transition:transform .22s ease;display:flex;flex-direction:column;z-index:1250}
+    .history-panel.open{transform:translateX(0)}
+    .history-header{display:flex;gap:8px;align-items:center;padding:12px;border-bottom:1px solid #f1f5f9}
+    .history-header .actions{display:flex;gap:8px;margin-left:8px}
+    .history-search{flex:1;padding:8px;border-radius:8px;border:1px solid #e6eef8}
+    .history-list{overflow:auto;padding:12px;flex:1}
+    .history-item{display:flex;gap:8px;padding:12px;border-radius:10px;border:1px solid #f1f5f9;margin-bottom:10px;background:#fbfdff}
+    .history-meta{font-size:12px;color:var(--muted);margin-bottom:6px}
+    .history-summary{font-size:14px;color:#0f172a;line-height:1.4}
+    .history-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+    .history-actions button{background:transparent;border:none;cursor:pointer;color:var(--muted)}
+    .history-footer{padding:10px;border-top:1px solid #f1f5f9;display:flex;gap:8px;justify-content:space-between}
+    .preview-modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);z-index:1300;width:760px;max-width:95%;max-height:80%;overflow:auto;padding:16px;border-radius:12px;box-shadow:0 12px 40px rgba(2,6,23,0.4);display:none}
+    .preview-modal.open{display:block}
+    .compose-panel{position:fixed;right:0;top:64px;width:760px;height:calc(100% - 120px);background:var(--panel);box-shadow:-24px 0 80px rgba(2,6,23,0.18);border-left:1px solid var(--border);transform:translateX(110%);transition:transform .22s ease;display:flex;flex-direction:column;z-index:1400}
+    .compose-panel.open{transform:translateX(0)}
+    .tiny-muted{font-size:12px;color:#94a3b8}
+    /* scrollbar small */
+    .history-list::-webkit-scrollbar, .msg-list::-webkit-scrollbar{width:8px}
+    .history-list::-webkit-scrollbar-thumb, .msg-list::-webkit-scrollbar-thumb{background:#e6eef8;border-radius:8px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo"><span class="brand-mark">AN</span></div>
+    <nav class="top-nav" role="navigation" aria-label="主导航">
+      <div class="nav-item"><span class="mini">📦</span> <span>商品</span></div>
+      <div class="nav-item"><span class="mini">🛒</span> <span>采购</span></div>
+      <div class="nav-item"><span class="mini">🧾</span> <span>销售</span></div>
+      <div class="nav-item"><span class="mini">💰</span> <span>财务</span></div>
+      <div class="nav-item"><span class="mini">📄</span> <span>订单</span></div>
+      <div class="nav-item"><span class="mini">🏬</span> <span>仓库</span></div>
+      <div class="nav-item"><span class="mini">🚚</span> <span>物流</span></div>
+      <div class="nav-item"><span class="mini">🔧</span> <span>通用</span></div>
+      <div class="nav-item"><span class="mini">📊</span> <span>统计</span></div>
+      <div class="nav-item"><span class="mini">👤</span> <span>用户</span></div>
+      <div class="nav-item"><span class="mini">🧩</span> <span>CDP</span></div>
+      <div class="nav-item"><span class="mini">📣</span> <span>营销</span></div>
+      <div class="nav-item"><span class="mini">🏫</span> <span>ANT大学</span></div>
+      <div class="nav-item"><span class="mini">⚙️</span> <span>系统</span></div>
+    </nav>
+    <div class="nav-actions header-right">
+      <div class="icon-btn" title="邮件">✉️</div>
+      <div class="icon-btn" title="通知">🔔</div>
+      <div class="icon-btn" title="帮助">❓</div>
+      <div class="user" title="当前用户"><img src="" alt="avatar" style="width:28px;height:28px;border-radius:6px;background:rgba(255,255,255,0.08);"> <span style="font-size:13px;color:#e6fff9">孙洋洋</span></div>
+    </div>
+  </header>
+
+  <div class="app">
+    <nav class="side-icons" aria-hidden="false">
+      <div class="icon-item" title="仪表盘">🏠</div>
+      <div class="icon-item active" title="邮箱">✉️</div>
+      <div class="icon-item" title="星标">⭐</div>
+      <div class="icon-item" title="标签">🏷️</div>
+      <div class="icon-item" title="设置">⚙️</div>
+    </nav>
+    <aside class="sidebar panel">
+      <h3>员工</h3>
+      <div style="margin-top:8px">
+        <input placeholder="搜索员工或客户" style="width:100%;padding:8px;border-radius:6px;border:1px solid #eef2f7" id="leftSearch">
+      </div>
+      <div style="margin-top:12px;display:flex;align-items:center">
+        <button id="composeBtn" style="background:var(--teal);color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer">✚ 新建邮件</button>
+      </div>
+      <div id="leftList" class="folders" style="margin-top:12px">
+        <!-- employees rendered by JS -->
+      </div>
+      <div style="margin-top:18px;border-top:1px solid #f1f5f9;padding-top:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <div style="font-weight:600">邮箱</div>
+          <div style="font-size:12px;color:var(--muted)">标签</div>
+        </div>
+        <div id="mailboxList" style="display:flex;flex-direction:column;gap:6px">
+          <!-- mailbox items rendered by JS -->
+        </div>
+      </div>
+      <div style="margin-top:18px;border-top:1px solid #f1f5f9;padding-top:12px">
+        <div style="font-weight:600;margin-bottom:8px">标签</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;background:#06b6d4;border-radius:50%"></span> QA</div>
+          <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;background:#fb923c;border-radius:50%"></span> 物流问题</div>
+          <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;background:#34d399;border-radius:50%"></span> 产品问题</div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="list-center panel center-list">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <h3>会话</h3>
+        <div class="tiny-muted">共 <span id="convCount">0</span> 项</div>
+      </div>
+      <div id="centerList" style="margin-top:12px"></div>
+    </section>
+
+    <section class="chat-pane panel">
+      <div class="chat-header">
+        <div>
+          <div id="convTitle" style="font-weight:700">会话：客户支持</div>
+          <div class="tiny-muted" id="convMeta">hipypaw.marketing@gmail.com · 2026-05-27</div>
+        </div>
+        <button id="openHistoryBtn" class="history-btn header" aria-label="历史聊天">历史聊天</button>
+        <div class="chat-tools">
+          <button class="tool-btn" title="收藏">★ 收藏</button>
+          <button class="tool-btn" id="openHistoryInChat">历史模板</button>
+          <button class="btn" id="replyAll">回复</button>
+        </div>
+      </div>
+      <div style="padding:12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px">
+        <div style="flex:1;color:var(--muted)">主题: Partnership Invitation from Hipypaw</div>
+        <div style="display:flex;gap:8px">
+          <button class="tool-btn">收起引用</button>
+          <button class="tool-btn">展开附件</button>
+        </div>
+      </div>
+      <div class="msg-list" id="msgList">
+        <!-- 消息渲染区 -->
+      </div>
+      <div class="composer">
+        <div class="editor-toolbar" role="toolbar" aria-label="富文本编辑工具栏">
+          <div class="editor-group">
+            <button type="button" class="editor-btn" data-cmd="bold" title="加粗"><strong>B</strong></button>
+            <button type="button" class="editor-btn" data-cmd="italic" title="斜体"><em>I</em></button>
+            <button type="button" class="editor-btn" data-cmd="underline" title="下划线"><u>U</u></button>
+            <button type="button" class="editor-btn" data-cmd="strikeThrough" title="删除线">S</button>
+          </div>
+          <div class="editor-group">
+            <select id="fontSizeSelect" title="字号">
+              <option value="">字号</option>
+              <option value="12px">12</option>
+              <option value="14px">14</option>
+              <option value="16px">16</option>
+              <option value="18px">18</option>
+              <option value="20px">20</option>
+            </select>
+            <input type="color" id="fontColor" title="文字颜色">
+          </div>
+          <div class="editor-group">
+            <button type="button" class="editor-btn" data-cmd="insertUnorderedList" title="项目符号">•</button>
+            <button type="button" class="editor-btn" data-cmd="insertOrderedList" title="编号">1.</button>
+            <button type="button" class="editor-btn" data-cmd="justifyLeft" title="左对齐">左</button>
+            <button type="button" class="editor-btn" data-cmd="justifyCenter" title="居中">中</button>
+            <button type="button" class="editor-btn" data-cmd="justifyRight" title="右对齐">右</button>
+          </div>
+          <div class="editor-group" style="margin-left:auto">
+            <button type="button" id="createLinkBtn" title="插入链接">🔗</button>
+            <button type="button" id="clearFmtBtn" title="清除格式">清除</button>
+          </div>
+        </div>
+        <div id="composerEditor" class="editor-content" contenteditable="true" aria-multiline="true" placeholder="输入消息..."></div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="color:#ef4444;font-size:13px">中文(仅供参考，不会发送给客户)</div>
+          <div><button class="btn" id="sendBtn">发送</button></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- floating history button moved into chat pane (rendered above chat header) -->
+
+  <!-- Compose slide-out panel -->
+  <aside class="compose-panel" id="composePanel" aria-hidden="true">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;border-bottom:1px solid #f1f5f9">
+      <div style="font-weight:700">✚ 发送邮件</div>
+      <div style="display:flex;gap:8px">
+        <button id="saveDraftBtn" class="tool-btn">存草稿</button>
+        <button id="closeComposeBtn" class="tool-btn">关闭</button>
+        <button id="sendComposeBtn" class="btn">发送</button>
+      </div>
+    </div>
+    <div style="padding:12px;overflow:auto;flex:1">
+      <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center">
+        <label style="width:80px;color:var(--muted)">发件邮箱</label>
+        <select id="composeFrom" style="flex:1;padding:8px;border-radius:6px;border:1px solid var(--border)">
+          <option>hipypaw.marketing@gmail.com</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center">
+        <label style="width:80px;color:var(--muted)">收件人</label>
+        <input id="composeTo" placeholder="多个收件人用逗号分隔" style="flex:1;padding:8px;border-radius:6px;border:1px solid var(--border)">
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
+        <label style="width:80px;color:var(--muted)">主题</label>
+        <input id="composeSubject" placeholder="主题" style="flex:1;padding:8px;border-radius:6px;border:1px solid var(--border)">
+      </div>
+      <div style="margin-bottom:12px">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:6px">内容</div>
+        <textarea id="composeBody" style="width:100%;min-height:240px;padding:10px;border-radius:8px;border:1px solid var(--border)"></textarea>
+      </div>
+    </div>
+  </aside>
+
+  <aside class="history-panel" id="historyPanel" aria-hidden="true">
+    <div class="history-header">
+      <input id="historySearch" class="history-search" placeholder="搜索历史消息内容或标签...">
+      <button id="closeHistoryBtn" title="关闭">✕</button>
+    </div>
+    <div class="history-list" id="historyList">加载中...</div>
+    <div class="history-footer">
+      <div class="tiny-muted">显示最近 200 条</div>
+      <div>
+        <button id="seedChatHistory" class="btn" style="background:#64748b">加载示例</button>
+        <button id="clearChatHistory" class="btn" style="background:#ef4444">清空</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="preview-modal" id="previewModal">
+    <div id="previewContent"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:12px;gap:8px">
+      <button id="closePreviewBtn" class="btn" style="background:#64748b">关闭</button>
+    </div>
+  </div>
+
+  <script>
+    (async function(){
+      const API_BASE = 'http://localhost:3000/api';
+      const api = {
+        getEmployees: ()=>fetch(`${API_BASE}/employees`).then(r=>r.json()),
+        getConversations: (employeeId, mailbox)=>{
+          const q = new URLSearchParams(); if(employeeId) q.set('employeeId', employeeId); if(mailbox) q.set('mailbox', mailbox); return fetch(`${API_BASE}/conversations?${q.toString()}`).then(r=>r.json());
+        },
+        getConversation: (id)=>fetch(`${API_BASE}/conversations/${id}`).then(r=>r.json()),
+        getMessages: (conversationId)=>fetch(`${API_BASE}/messages?conversationId=${conversationId||''}`).then(r=>r.json()),
+        postMessage: (body)=>fetch(`${API_BASE}/messages`, {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json()),
+        postConversation: (body)=>fetch(`${API_BASE}/conversations`, {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json()),
+        send: (body)=>fetch(`${API_BASE}/send`, {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json()),
+        getSent: ()=>fetch(`${API_BASE}/sent`).then(r=>r.json()),
+        getDrafts: ()=>fetch(`${API_BASE}/drafts`).then(r=>r.json()),
+        postDraft: (body)=>fetch(`${API_BASE}/drafts`, {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json()),
+        deleteDraft: (id)=>fetch(`${API_BASE}/drafts/${id}`, {method:'DELETE'}).then(r=>r.json()),
+        getHistory: ()=>fetch(`${API_BASE}/history`).then(r=>r.json()),
+        seedHistory: ()=>fetch(`${API_BASE}/history/seed`, {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({})}).then(r=>r.json()),
+        clearHistory: ()=>fetch(`${API_BASE}/history`, {method:'DELETE'}).then(r=>r.json())
+      };
+
+      const openBtn = document.getElementById('openHistoryBtn');
+      const panel = document.getElementById('historyPanel');
+      const closeBtn = document.getElementById('closeHistoryBtn');
+      const listEl = document.getElementById('historyList');
+      const searchEl = document.getElementById('historySearch');
+      const previewModal = document.getElementById('previewModal');
+      const previewContent = document.getElementById('previewContent');
+      const seedBtn = document.getElementById('seedChatHistory');
+      const clearBtn = document.getElementById('clearChatHistory');
+      const openHistoryInChat = document.getElementById('openHistoryInChat');
+
+      let employees = [];
+      let conversations = [];
+      let messages = [];
+      let currentEmployeeId = 'emp-1';
+      let currentConvId = 'conv-1';
+      let currentMailboxFilter = 'all';
+
+      const mailboxes = [
+        {id:'all',label:'邮件往来',icon:'💬'},
+        {id:'inbox',label:'收件箱',icon:'📥'},
+        {id:'sent',label:'发件箱',icon:'📤'},
+        {id:'drafts',label:'草稿箱',icon:'📄'},
+        {id:'favorites',label:'我的关注',icon:'★'},
+        {id:'assigned',label:'指派给我',icon:'👥'},
+        {id:'followup',label:'待跟进',icon:'🔔'},
+        {id:'spam',label:'垃圾箱',icon:'🗑️'}
+      ];
+
+      function renderFolders(){ const el = document.getElementById('leftList'); el.innerHTML=''; employees.forEach(emp=>{ const d = document.createElement('div'); d.className='folder'+(emp.id===currentEmployeeId?' active':''); d.dataset.id = emp.id; d.innerHTML = `<span class="icon">${emp.name.charAt(0)}</span><div style="flex:1;display:flex;flex-direction:column"><strong style="font-size:13px">${emp.name}</strong><span style="font-size:12px;color:var(--muted)">${emp.email}</span></div><span class="badge">${emp.count||0}</span>`; d.onclick = async ()=>{ currentEmployeeId = emp.id; renderFolders(); await renderMailboxes(); await loadConversations(); }; el.appendChild(d); }); }
+
+      async function renderMailboxes(){ const container = document.getElementById('mailboxList'); container.innerHTML=''; const list = await api.getConversations(currentEmployeeId); mailboxes.forEach(m=>{ const count = (()=>{ if(m.id==='all') return list.length; if(m.id==='inbox') return list.filter(c=>!c.folder||c.folder==='inbox').length; if(m.id==='sent') return list.filter(c=>c.folder==='sent').length; if(m.id==='drafts') return list.filter(c=>c.folder==='drafts').length; if(m.id==='favorites') return list.filter(c=>c.favorite).length; if(m.id==='followup') return list.filter(c=> (c.tags||[]).includes('followup')).length; if(m.id==='spam') return list.filter(c=>c.folder==='spam').length; return 0; })(); const btn = document.createElement('div'); btn.className = 'folder'+(currentMailboxFilter===m.id?' active':''); btn.style.display='flex'; btn.style.alignItems='center'; btn.style.gap='8px'; btn.style.padding='8px'; btn.style.borderRadius='8px'; btn.style.cursor='pointer'; btn.innerHTML = `<div style="width:28px;text-align:center">${m.icon}</div><div style="flex:1;display:flex;justify-content:space-between;align-items:center"><div style="font-size:13px;color:#0f172a">${m.label}</div><div class="badge">${count}</div></div>`; btn.onclick = async ()=>{ currentMailboxFilter = m.id; await renderMailboxes(); await loadConversations(); }; container.appendChild(btn); }); }
+
+      function renderCenterListSync(){ const el = document.getElementById('centerList'); el.innerHTML=''; let filtered = conversations.slice(); if(!filtered.length){ el.innerHTML = '<div style="padding:12px;color:var(--muted)">该视图暂无会话。</div>'; document.getElementById('convCount').textContent = 0; return; } filtered.forEach(c=>{ const d = document.createElement('div'); d.className='item'+(c.id===currentConvId?' active':''); d.style.cursor='pointer'; d.onclick = ()=> selectConversation(c.id); d.innerHTML = `<div class="avatar">${(c.from||'').toString().split(' ').map(s=>s[0]).slice(0,2).join('')}</div><div style="flex:1;display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div class="center-sender">${c.from}</div><div class="meta-right"><div>${new Date(c.time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div><div style="color:var(--muted);font-size:12px">${c.email||''}</div></div></div><div class="center-excerpt">${c.excerpt||''}</div></div><div style="display:flex;flex-direction:column;justify-content:center">${c.unread?`<div class="unread">${c.unread}</div>`:''}</div>`; el.appendChild(d); }); document.getElementById('convCount').textContent = filtered.length; }
+
+      async function loadConversations(){ conversations = await api.getConversations(currentEmployeeId, currentMailboxFilter); renderCenterListSync(); }
+
+      async function loadMessages(convId){ messages = await api.getMessages(convId); renderMsgsSync(); }
+
+      function selectConversation(id){ currentConvId = id; const c = conversations.find(x=>x.id===id) || {}; if(c.assignedTo && c.assignedTo !== currentEmployeeId){ currentEmployeeId = c.assignedTo; renderFolders(); } document.getElementById('convTitle').textContent = `会话：${c.from || '未命名'}`; document.getElementById('convMeta').textContent = `${c.subject || ''} · ${new Date(c.time||Date.now()).toLocaleString()}`; loadConversations(); loadMessages(id); }
+
+      function makeSummary(t){ if(!t) return ''; return t.replace(/\s+/g,' ').slice(0,140) + (t.length>140?'...':''); }
+
+      async function renderHistory(filter=''){ const data = await api.getHistory(); const filtered = filter ? data.filter(i => (i.text + ' ' + (i.tags||[]).join(' ')).toLowerCase().includes(filter.toLowerCase())) : data; if(!filtered.length){ listEl.innerHTML = '<div style="padding:16px;color:#64748b">暂无历史记录，点击“加载示例”或发送消息以生成记录。</div>'; return; } listEl.innerHTML = ''; filtered.slice(0,200).forEach(item=>{ const el = document.createElement('div'); el.className='history-item'; const left = document.createElement('div'); left.style.flex='1'; const meta = document.createElement('div'); meta.className='history-meta'; meta.textContent = `${item.sender||''} · ${new Date(item.time).toLocaleString()}`; const summary = document.createElement('div'); summary.className='history-summary'; summary.textContent = makeSummary(item.text); left.appendChild(meta); left.appendChild(summary); const actions = document.createElement('div'); actions.className='history-actions'; const previewBtn = document.createElement('button'); previewBtn.title='预览'; previewBtn.innerText='🔍'; previewBtn.onclick = ()=>{ openPreview(item) }; const insertBtn = document.createElement('button'); insertBtn.title='插入'; insertBtn.innerText='⤴️'; insertBtn.onclick = ()=>{ insertToComposer(item.text) }; const markBtn = document.createElement('button'); markBtn.title='标记为已读'; markBtn.innerText='✓'; markBtn.onclick = ()=>{ /* mark read via backend not implemented */ }; actions.appendChild(previewBtn); actions.appendChild(insertBtn); actions.appendChild(markBtn); el.appendChild(left); el.appendChild(actions); listEl.appendChild(el); }); }
+
+      function openPreview(item){ previewContent.innerHTML = item.text; previewModal.classList.add('open'); }
+      function closePreview(){ previewModal.classList.remove('open'); previewContent.textContent=''; }
+      function insertToComposer(text){ const editor = document.getElementById('composerEditor'); if(!editor) return; editor.innerHTML = editor.innerHTML + (editor.innerHTML?"<br/>":"") + text; editor.focus(); }
+
+      async function seed(){ await api.seedHistory(); await renderHistory(); }
+      async function clearAll(){ if(!confirm('确定清空历史聊天记录吗？')) return; await api.clearHistory(); await renderHistory(); }
+
+      openBtn.onclick = async ()=>{ panel.classList.add('open'); panel.setAttribute('aria-hidden','false'); await renderHistory(); }
+      closeBtn.onclick = ()=>{ panel.classList.remove('open'); panel.setAttribute('aria-hidden','true'); }
+      openHistoryInChat.onclick = ()=>{ openBtn.click(); }
+      searchEl.addEventListener('input', e=> renderHistory(e.target.value));
+      seedBtn.onclick = seed; clearBtn.onclick = clearAll;
+
+      // composer send -> ensure conversation exists, then add message
+      document.getElementById('sendBtn').onclick = async ()=>{
+        const editor = document.getElementById('composerEditor'); const v = editor.innerHTML.trim(); if(!v || v==='') return;
+        try{
+          // ensure we have a conversation to attach to
+          let convId = currentConvId;
+          if(!convId){
+            const conv = await api.postConversation({ from: '(来自前端)', to: [], subject: '(无主题)', body: v, assignedTo: currentEmployeeId, folder: 'inbox' });
+            convId = conv.id;
+            // refresh lists and select the new conversation
+            await renderMailboxes(); await loadConversations(); selectConversation(convId);
+          }
+          await api.postMessage({ conversationId: convId, sender: '我', text: v });
+          editor.innerHTML = '';
+          await loadMessages(convId);
+          await renderHistory();
+        }catch(e){ alert('发送失败: '+(e.message||e)); }
+      }
+
+      async function addMessage(sender,text){ await api.postMessage({ conversationId: currentConvId || null, sender: sender==='me'?'我':sender, text }); await renderHistory(); await loadMessages(currentConvId); }
+
+      function renderMsgsSync(){ const container = document.getElementById('msgList'); container.innerHTML=''; if(!messages.length){ container.innerHTML = '<div style="padding:18px;color:var(--muted)">此会话暂无消息，发送一条开始对话。</div>'; return; } messages.forEach(m=>{ const d = document.createElement('div'); d.className = 'msg '+(m.sender==='我'?'me':'other'); d.innerHTML = `<div class="msg-meta">${m.sender} · ${new Date(m.time).toLocaleString()}</div><div>${m.text}</div>`; container.appendChild(d); }); container.scrollTop = container.scrollHeight; }
+
+      // Compose panel logic
+      const composeBtn = document.getElementById('composeBtn');
+      const composePanel = document.getElementById('composePanel');
+      const closeComposeBtn = document.getElementById('closeComposeBtn');
+      const sendComposeBtn = document.getElementById('sendComposeBtn');
+      const saveDraftBtn = document.getElementById('saveDraftBtn');
+
+      function openCompose(){ composePanel.classList.add('open'); composePanel.setAttribute('aria-hidden','false'); document.body.classList.add('compose-open'); }
+      function closeCompose(){ composePanel.classList.remove('open'); composePanel.setAttribute('aria-hidden','true'); document.body.classList.remove('compose-open'); }
+      composeBtn.onclick = openCompose; closeComposeBtn.onclick = closeCompose;
+
+      function toast(msg){ const t = document.createElement('div'); t.textContent = msg; t.style.position='fixed'; t.style.right='24px'; t.style.bottom='24px'; t.style.background='rgba(15,160,143,0.95)'; t.style.color='#fff'; t.style.padding='10px 14px'; t.style.borderRadius='10px'; t.style.zIndex=1500; document.body.appendChild(t); setTimeout(()=>{ t.style.transition='opacity .4s'; t.style.opacity='0'; setTimeout(()=>t.remove(),400); },2000); }
+
+      sendComposeBtn.onclick = async ()=>{ const from = document.getElementById('composeFrom').value; const to = document.getElementById('composeTo').value.split(',').map(s=>s.trim()).filter(Boolean); const subject = document.getElementById('composeSubject').value.trim(); const body = document.getElementById('composeBody').value.trim(); if(!to.length){ alert('请填写收件人'); return; } try{ const res = await api.send({ from, to, subject, body, assignedTo: currentEmployeeId }); await renderMailboxes(); await loadConversations(); if(res && res.conversation) { selectConversation(res.conversation.id); } document.getElementById('composeTo').value=''; document.getElementById('composeSubject').value=''; document.getElementById('composeBody').value=''; toast('发送成功'); closeCompose(); }catch(e){ alert('发送失败: '+e.message); } };
+
+      saveDraftBtn.onclick = async ()=>{ const to=document.getElementById('composeTo').value; const subject=document.getElementById('composeSubject').value; const body=document.getElementById('composeBody').value; const draft = await api.postDraft({ to, subject, body, time: Date.now() }); await api.postConversation({ from: to||'(草稿)', to: to.split(','), subject: subject||'(无主题)', body, assignedTo: currentEmployeeId, folder: 'drafts' }); await renderMailboxes(); await loadConversations(); toast('已保存草稿'); closeCompose(); };
+
+      // initial load
+      employees = await api.getEmployees(); if(employees.length) currentEmployeeId = employees.find(e=>e.id===currentEmployeeId)?currentEmployeeId:employees[0].id; renderFolders(); await renderMailboxes(); await loadConversations(); await loadMessages(currentConvId);
+
+      // expose helper
+      window._chatHistoryRender = renderHistory;
+      document.getElementById('closePreviewBtn').onclick = ()=> closePreview();
+    })();
+  </script>
+</body>
+</html>

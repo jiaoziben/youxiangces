@@ -1,0 +1,94 @@
+{
+  "employees": [
+    {
+      "id": "emp-1",
+      "name": "孙洋洋",
+      "email": "sunyangyang@company.com",
+      "count": 12
+    },
+    {
+      "id": "emp-2",
+      "name": "李华",
+      "email": "lihua@company.com",
+      "count": 8
+    },
+    {
+      "id": "emp-3",
+      "name": "王强",
+      "email": "wangqiang@company.com",
+      "count": 5
+    }
+  ],
+  "conversations": [
+    {
+      "id": "conv-1779953300221",
+      "from": "krista@example.com",
+      "email": "krista@example.com",
+      "subject": "???????",
+      "time": 1779953300221,
+      "excerpt": "??????????????",
+      "assignedTo": "emp-1",
+      "folder": "sent"
+    },
+    {
+      "id": "conv-1",
+      "from": "Krista Rinehart",
+      "email": "krista@example.com",
+      "subject": "Tik Tok Collab",
+      "time": 1620000000000,
+      "excerpt": "Re: Partnership invitation from Hipypaw...",
+      "assignedTo": "emp-1",
+      "folder": "inbox"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "conversationId": "conv-1",
+      "sender": "客户",
+      "text": "您好，我想咨询一下产品的保质期是多久？",
+      "time": 1620000001000
+    },
+    {
+      "id": "m1779953300221",
+      "conversationId": "conv-1779953300221",
+      "sender": "我",
+      "text": "??????????????",
+      "time": 1779953300221
+    },
+    {
+      "id": "c1",
+      "conversationId": "conv-1",
+      "sender": "客户",
+      "text": "示例消息 A",
+      "time": 1779694497364
+    },
+    {
+      "id": "c2",
+      "conversationId": "conv-1",
+      "sender": "支持",
+      "text": "示例回复",
+      "time": 1779780897364
+    },
+    {
+      "id": "m1779953944837",
+      "conversationId": "conv-1",
+      "sender": "?",
+      "text": "<b>????</b> ????",
+      "time": 1779953944837
+    }
+  ],
+  "sent": [
+    {
+      "id": "s1779953300221",
+      "from": "hipypaw.marketing@gmail.com",
+      "to": [
+        "krista@example.com"
+      ],
+      "subject": "???????",
+      "body": "??????????????",
+      "time": 1779953300221
+    }
+  ],
+  "drafts": []
+}
